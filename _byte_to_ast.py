@@ -7,6 +7,7 @@ from collections.abc import Callable
 def _create_prime_power(idx: int, lineno: int, prime: int, count: int) -> ast.stmt:
     if count == 1:
         return _byte_to_ast[prime](idx, lineno)
+    body = _byte_to_ast[prime](idx, lineno + 1)
     return ast.For(
         target=ast.Name(id="x", ctx=ast.Store()),
         iter=ast.Call(
@@ -14,10 +15,10 @@ def _create_prime_power(idx: int, lineno: int, prime: int, count: int) -> ast.st
             args=[ast.Constant(value=count)],
             keywords=[],
         ),
-        body=[_byte_to_ast[prime](idx, lineno + 1)],
+        body=[body],
         orelse=[],
         lineno=lineno,
-        end_lineno=lineno + 1,
+        end_lineno=body.end_lineno or body.lineno,
     )
 
 
@@ -117,10 +118,34 @@ def _bytenode_4(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_5(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=5),
+    return ast.With(
+        items=[
+            ast.withitem(
+                context_expr=ast.Call(
+                    func=ast.Name(id="open", ctx=ast.Load()),
+                    args=[ast.Name(id="__file__", ctx=ast.Load())],
+                    keywords=[],
+                ),
+                optional_vars=ast.Name(id="f", ctx=ast.Store()),
+            )
+        ],
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Call(
+                    func=ast.Attribute(
+                        value=ast.Name(id="f", ctx=ast.Load()),
+                        attr="read",
+                        ctx=ast.Load(),
+                    ),
+                    args=[],
+                    keywords=[],
+                ),
+                lineno=lineno + 1,
+            )
+        ],
         lineno=lineno,
+        end_lineno=lineno + 1,
     )
 
 
@@ -129,10 +154,23 @@ def _bytenode_6(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_7(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=7),
+    left, right = (random.randint(0, 255) for _ in range(2))
+    return ast.If(
+        test=ast.Compare(
+            left=ast.Constant(value=left),
+            ops=[ast.Lt()],
+            comparators=[ast.Constant(value=right)],
+        ),
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 1,
+            )
+        ],
+        orelse=[],
         lineno=lineno,
+        end_lineno=lineno + 1,
     )
 
 
@@ -149,10 +187,49 @@ def _bytenode_10(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_11(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=11),
+    if_left, if_right, elif_left, elif_right = (
+        random.randint(0, 255) for _ in range(4)
+    )
+    return ast.If(
+        test=ast.Compare(
+            left=ast.Constant(value=if_left),
+            ops=[ast.Lt()],
+            comparators=[ast.Constant(value=if_right)],
+        ),
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 1,
+            )
+        ],
+        orelse=[
+            ast.If(
+                test=ast.Compare(
+                    left=ast.Constant(value=elif_left),
+                    ops=[ast.Lt()],
+                    comparators=[ast.Constant(value=elif_right)],
+                ),
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 3,
+                    )
+                ],
+                orelse=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 5,
+                    )
+                ],
+                lineno=lineno + 2,
+                end_lineno=lineno + 5,
+            )
+        ],
         lineno=lineno,
+        end_lineno=lineno + 5,
     )
 
 
@@ -161,10 +238,29 @@ def _bytenode_12(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_13(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=13),
+    left, right = (random.randint(0, 255) for _ in range(2))
+    return ast.If(
+        test=ast.Compare(
+            left=ast.Constant(value=left),
+            ops=[ast.Lt()],
+            comparators=[ast.Constant(value=right)],
+        ),
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 1,
+            )
+        ],
+        orelse=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 3,
+            )
+        ],
         lineno=lineno,
+        end_lineno=lineno + 3,
     )
 
 
@@ -181,10 +277,56 @@ def _bytenode_16(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_17(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=17),
+    return ast.Try(
+        body=[
+            ast.With(
+                items=[
+                    ast.withitem(
+                        context_expr=ast.Call(
+                            func=ast.Name(id="open", ctx=ast.Load()),
+                            args=[ast.Constant(value=f"{idx}.txt")],
+                            keywords=[],
+                        ),
+                        optional_vars=ast.Name(id="f", ctx=ast.Store()),
+                    )
+                ],
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Call(
+                            func=ast.Attribute(
+                                value=ast.Name(id="f", ctx=ast.Load()),
+                                attr="read",
+                                ctx=ast.Load(),
+                            ),
+                            args=[],
+                            keywords=[],
+                        ),
+                        lineno=lineno + 2,
+                    )
+                ],
+                lineno=lineno + 1,
+                end_lineno=lineno + 2,
+            )
+        ],
+        handlers=[
+            ast.ExceptHandler(
+                type=ast.Name(id="FileNotFoundError", ctx=ast.Load()),
+                name=None,
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 4,
+                    )
+                ],
+                lineno=lineno + 3,
+            )
+        ],
+        orelse=[],
+        finalbody=[],
         lineno=lineno,
+        end_lineno=lineno + 4,
     )
 
 
@@ -193,10 +335,26 @@ def _bytenode_18(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_19(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=19),
+    return ast.Try(
+        body=[ast.Import(names=[ast.alias(name=f"module_{idx}")], lineno=lineno + 1)],
+        handlers=[
+            ast.ExceptHandler(
+                type=ast.Name(id="ModuleNotFoundError", ctx=ast.Load()),
+                name=None,
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 3,
+                    )
+                ],
+                lineno=lineno + 2,
+            )
+        ],
+        orelse=[],
+        finalbody=[],
         lineno=lineno,
+        end_lineno=lineno + 3,
     )
 
 
@@ -213,10 +371,19 @@ def _bytenode_22(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_23(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=23),
+    return ast.While(
+        test=ast.Constant(value=True),
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 1,
+            ),
+            ast.Break(lineno=lineno + 2),
+        ],
+        orelse=[],
         lineno=lineno,
+        end_lineno=lineno + 2,
     )
 
 
@@ -241,10 +408,30 @@ def _bytenode_28(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_29(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=29),
+    left, right = (random.randint(0, 255) for _ in range(2))
+    return ast.While(
+        test=ast.Compare(
+            left=ast.Constant(value=left),
+            ops=[ast.Lt()],
+            comparators=[ast.Constant(value=right)],
+        ),
+        body=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 1,
+            ),
+            ast.Break(lineno=lineno + 2),
+        ],
+        orelse=[
+            ast.Assign(
+                targets=[ast.Name(id="x", ctx=ast.Store())],
+                value=ast.Constant(value=random.randint(0, 255)),
+                lineno=lineno + 4,
+            )
+        ],
         lineno=lineno,
+        end_lineno=lineno + 4,
     )
 
 
@@ -253,10 +440,44 @@ def _bytenode_30(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_31(idx: int, lineno: int) -> ast.stmt:
-    return ast.Assign(
-        targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=31),
+    subject = random.randint(0, 255)
+    first_value, second_value = random.sample(range(256), 2)
+    return ast.Match(
+        subject=ast.Constant(value=subject),
+        cases=[
+            ast.match_case(
+                pattern=ast.MatchValue(value=ast.Constant(value=first_value)),
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 2,
+                    )
+                ],
+            ),
+            ast.match_case(
+                pattern=ast.MatchValue(value=ast.Constant(value=second_value)),
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 4,
+                    )
+                ],
+            ),
+            ast.match_case(
+                pattern=ast.MatchAs(),
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="x", ctx=ast.Store())],
+                        value=ast.Constant(value=random.randint(0, 255)),
+                        lineno=lineno + 6,
+                    )
+                ],
+            ),
+        ],
         lineno=lineno,
+        end_lineno=lineno + 6,
     )
 
 
@@ -281,9 +502,28 @@ def _bytenode_36(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_37(idx: int, lineno: int) -> ast.stmt:
+    start, stop = sorted(random.randint(0, 255) for _ in range(2))
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=37),
+        value=ast.SetComp(
+            elt=ast.BinOp(
+                left=ast.Name(id="x", ctx=ast.Load()),
+                op=ast.Mult(),
+                right=ast.Name(id="x", ctx=ast.Load()),
+            ),
+            generators=[
+                ast.comprehension(
+                    target=ast.Name(id="x", ctx=ast.Store()),
+                    iter=ast.Call(
+                        func=ast.Name(id="range", ctx=ast.Load()),
+                        args=[ast.Constant(value=start), ast.Constant(value=stop)],
+                        keywords=[],
+                    ),
+                    ifs=[],
+                    is_async=0,
+                )
+            ],
+        ),
         lineno=lineno,
     )
 
@@ -303,7 +543,20 @@ def _bytenode_40(idx: int, lineno: int) -> ast.stmt:
 def _bytenode_41(idx: int, lineno: int) -> ast.stmt:
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=41),
+        value=ast.Lambda(
+            args=ast.arguments(
+                posonlyargs=[],
+                args=[ast.arg(arg="x")],
+                kwonlyargs=[],
+                kw_defaults=[],
+                defaults=[],
+            ),
+            body=ast.Compare(
+                left=ast.Name(id="x", ctx=ast.Load()),
+                ops=[ast.Gt()],
+                comparators=[ast.Constant(value=41)],
+            ),
+        ),
         lineno=lineno,
     )
 
@@ -315,7 +568,15 @@ def _bytenode_42(idx: int, lineno: int) -> ast.stmt:
 def _bytenode_43(idx: int, lineno: int) -> ast.stmt:
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=43),
+        value=ast.JoinedStr(
+            values=[
+                ast.Constant(value=f"byte {idx} is "),
+                ast.FormattedValue(
+                    value=ast.Constant(value=random.randint(0, 255)),
+                    conversion=-1,
+                ),
+            ]
+        ),
         lineno=lineno,
     )
 
@@ -333,9 +594,19 @@ def _bytenode_46(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_47(idx: int, lineno: int) -> ast.stmt:
+    value = random.randint(0, 255)
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=47),
+        value=ast.TemplateStr(
+            values=[
+                ast.Constant(value=f"byte {idx} is "),
+                ast.Interpolation(
+                    value=ast.Constant(value=value),
+                    str=str(value),
+                    conversion=-1,
+                ),
+            ]
+        ),
         lineno=lineno,
     )
 
@@ -363,7 +634,9 @@ def _bytenode_52(idx: int, lineno: int) -> ast.stmt:
 def _bytenode_53(idx: int, lineno: int) -> ast.stmt:
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=53),
+        value=ast.Constant(
+            value="".join(chr(random.randint(97, 122)) for _ in range(8))
+        ),
         lineno=lineno,
     )
 
@@ -391,7 +664,9 @@ def _bytenode_58(idx: int, lineno: int) -> ast.stmt:
 def _bytenode_59(idx: int, lineno: int) -> ast.stmt:
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=59),
+        value=ast.Set(
+            elts=[ast.Constant(value=random.randint(0, 255)) for _ in range(3)]
+        ),
         lineno=lineno,
     )
 
@@ -401,9 +676,14 @@ def _bytenode_60(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_61(idx: int, lineno: int) -> ast.stmt:
+    left, right = (random.randint(0, 255) for _ in range(2))
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=61),
+        value=ast.Compare(
+            left=ast.Constant(value=left),
+            ops=[ast.Lt()],
+            comparators=[ast.Constant(value=right)],
+        ),
         lineno=lineno,
     )
 
