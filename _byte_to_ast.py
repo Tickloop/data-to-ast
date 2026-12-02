@@ -1,20 +1,44 @@
 import ast
+import random
+import sys
 from collections.abc import Callable
 
 
-def _create_function_def(idx: int, lineno: int, primes: list[int]) -> ast.stmt:
+def _create_prime_power(idx: int, lineno: int, prime: int, count: int) -> ast.stmt:
+    if count == 1:
+        return _byte_to_ast[prime](idx, lineno)
+    return ast.For(
+        target=ast.Name(id="x", ctx=ast.Store()),
+        iter=ast.Call(
+            func=ast.Name(id="range", ctx=ast.Load()),
+            args=[ast.Constant(value=count)],
+            keywords=[],
+        ),
+        body=[_byte_to_ast[prime](idx, lineno + 1)],
+        orelse=[],
+        lineno=lineno,
+        end_lineno=lineno + 1,
+    )
+
+
+def _create_function_def(
+    idx: int, lineno: int, prime_counts: dict[int, int]
+) -> ast.stmt:
+    body: list[ast.stmt] = []
+    body_lineno = lineno + 1
+    for prime, count in prime_counts.items():
+        node = _create_prime_power(idx, body_lineno, prime, count)
+        body.append(node)
+        body_lineno = (node.end_lineno or node.lineno) + 1
     return ast.FunctionDef(
         name=f"_{idx}",
         args=ast.arguments(
             posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[]
         ),
-        body=[
-            _byte_to_ast[prime](idx, lineno + offset)
-            for offset, prime in enumerate(primes, start=1)
-        ],
+        body=body,
         decorator_list=[],
         lineno=lineno,
-        end_lineno=lineno + len(primes),
+        end_lineno=body_lineno - 1,
     )
 
 
@@ -35,9 +59,28 @@ def _bytenode_1(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_2(idx: int, lineno: int) -> ast.stmt:
+    start, stop = sorted(random.randint(0, sys.maxunicode) for _ in range(2))
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=2),
+        value=ast.ListComp(
+            elt=ast.Call(
+                func=ast.Name(id="chr", ctx=ast.Load()),
+                args=[ast.Name(id="x", ctx=ast.Load())],
+                keywords=[],
+            ),
+            generators=[
+                ast.comprehension(
+                    target=ast.Name(id="x", ctx=ast.Store()),
+                    iter=ast.Call(
+                        func=ast.Name(id="range", ctx=ast.Load()),
+                        args=[ast.Constant(value=start), ast.Constant(value=stop)],
+                        keywords=[],
+                    ),
+                    ifs=[],
+                    is_async=0,
+                )
+            ],
+        ),
         lineno=lineno,
     )
 
@@ -45,13 +88,32 @@ def _bytenode_2(idx: int, lineno: int) -> ast.stmt:
 def _bytenode_3(idx: int, lineno: int) -> ast.stmt:
     return ast.Assign(
         targets=[ast.Name(id="x", ctx=ast.Store())],
-        value=ast.Constant(value=3),
+        value=ast.DictComp(
+            key=ast.Name(id="x", ctx=ast.Load()),
+            value=ast.Call(
+                func=ast.Name(id="chr", ctx=ast.Load()),
+                args=[ast.Name(id="x", ctx=ast.Load())],
+                keywords=[],
+            ),
+            generators=[
+                ast.comprehension(
+                    target=ast.Name(id="x", ctx=ast.Store()),
+                    iter=ast.Call(
+                        func=ast.Name(id="range", ctx=ast.Load()),
+                        args=[ast.Constant(value=65), ast.Constant(value=91)],
+                        keywords=[],
+                    ),
+                    ifs=[],
+                    is_async=0,
+                )
+            ],
+        ),
         lineno=lineno,
     )
 
 
 def _bytenode_4(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2])
+    return _create_function_def(idx, lineno, {2: 2})
 
 
 def _bytenode_5(idx: int, lineno: int) -> ast.stmt:
@@ -63,7 +125,7 @@ def _bytenode_5(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_6(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1})
 
 
 def _bytenode_7(idx: int, lineno: int) -> ast.stmt:
@@ -75,15 +137,15 @@ def _bytenode_7(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_8(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2])
+    return _create_function_def(idx, lineno, {2: 3})
 
 
 def _bytenode_9(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3])
+    return _create_function_def(idx, lineno, {3: 2})
 
 
 def _bytenode_10(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1})
 
 
 def _bytenode_11(idx: int, lineno: int) -> ast.stmt:
@@ -95,7 +157,7 @@ def _bytenode_11(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_12(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1})
 
 
 def _bytenode_13(idx: int, lineno: int) -> ast.stmt:
@@ -107,15 +169,15 @@ def _bytenode_13(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_14(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 7])
+    return _create_function_def(idx, lineno, {2: 1, 7: 1})
 
 
 def _bytenode_15(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5])
+    return _create_function_def(idx, lineno, {3: 1, 5: 1})
 
 
 def _bytenode_16(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2])
+    return _create_function_def(idx, lineno, {2: 4})
 
 
 def _bytenode_17(idx: int, lineno: int) -> ast.stmt:
@@ -127,7 +189,7 @@ def _bytenode_17(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_18(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3])
+    return _create_function_def(idx, lineno, {2: 1, 3: 2})
 
 
 def _bytenode_19(idx: int, lineno: int) -> ast.stmt:
@@ -139,15 +201,15 @@ def _bytenode_19(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_20(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 5])
+    return _create_function_def(idx, lineno, {2: 2, 5: 1})
 
 
 def _bytenode_21(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 7])
+    return _create_function_def(idx, lineno, {3: 1, 7: 1})
 
 
 def _bytenode_22(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 11])
+    return _create_function_def(idx, lineno, {2: 1, 11: 1})
 
 
 def _bytenode_23(idx: int, lineno: int) -> ast.stmt:
@@ -159,23 +221,23 @@ def _bytenode_23(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_24(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 3])
+    return _create_function_def(idx, lineno, {2: 3, 3: 1})
 
 
 def _bytenode_25(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 5])
+    return _create_function_def(idx, lineno, {5: 2})
 
 
 def _bytenode_26(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 13])
+    return _create_function_def(idx, lineno, {2: 1, 13: 1})
 
 
 def _bytenode_27(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 3])
+    return _create_function_def(idx, lineno, {3: 3})
 
 
 def _bytenode_28(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 7])
+    return _create_function_def(idx, lineno, {2: 2, 7: 1})
 
 
 def _bytenode_29(idx: int, lineno: int) -> ast.stmt:
@@ -187,7 +249,7 @@ def _bytenode_29(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_30(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 5])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 5: 1})
 
 
 def _bytenode_31(idx: int, lineno: int) -> ast.stmt:
@@ -199,23 +261,23 @@ def _bytenode_31(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_32(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2])
+    return _create_function_def(idx, lineno, {2: 5})
 
 
 def _bytenode_33(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 11])
+    return _create_function_def(idx, lineno, {3: 1, 11: 1})
 
 
 def _bytenode_34(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 17])
+    return _create_function_def(idx, lineno, {2: 1, 17: 1})
 
 
 def _bytenode_35(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 7])
+    return _create_function_def(idx, lineno, {5: 1, 7: 1})
 
 
 def _bytenode_36(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 3])
+    return _create_function_def(idx, lineno, {2: 2, 3: 2})
 
 
 def _bytenode_37(idx: int, lineno: int) -> ast.stmt:
@@ -227,15 +289,15 @@ def _bytenode_37(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_38(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 19])
+    return _create_function_def(idx, lineno, {2: 1, 19: 1})
 
 
 def _bytenode_39(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 13])
+    return _create_function_def(idx, lineno, {3: 1, 13: 1})
 
 
 def _bytenode_40(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 5])
+    return _create_function_def(idx, lineno, {2: 3, 5: 1})
 
 
 def _bytenode_41(idx: int, lineno: int) -> ast.stmt:
@@ -247,7 +309,7 @@ def _bytenode_41(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_42(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 7])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 7: 1})
 
 
 def _bytenode_43(idx: int, lineno: int) -> ast.stmt:
@@ -259,15 +321,15 @@ def _bytenode_43(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_44(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 11])
+    return _create_function_def(idx, lineno, {2: 2, 11: 1})
 
 
 def _bytenode_45(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 5])
+    return _create_function_def(idx, lineno, {3: 2, 5: 1})
 
 
 def _bytenode_46(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 23])
+    return _create_function_def(idx, lineno, {2: 1, 23: 1})
 
 
 def _bytenode_47(idx: int, lineno: int) -> ast.stmt:
@@ -279,23 +341,23 @@ def _bytenode_47(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_48(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 3])
+    return _create_function_def(idx, lineno, {2: 4, 3: 1})
 
 
 def _bytenode_49(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 7])
+    return _create_function_def(idx, lineno, {7: 2})
 
 
 def _bytenode_50(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 5])
+    return _create_function_def(idx, lineno, {2: 1, 5: 2})
 
 
 def _bytenode_51(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 17])
+    return _create_function_def(idx, lineno, {3: 1, 17: 1})
 
 
 def _bytenode_52(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 13])
+    return _create_function_def(idx, lineno, {2: 2, 13: 1})
 
 
 def _bytenode_53(idx: int, lineno: int) -> ast.stmt:
@@ -307,23 +369,23 @@ def _bytenode_53(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_54(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 3])
+    return _create_function_def(idx, lineno, {2: 1, 3: 3})
 
 
 def _bytenode_55(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 11])
+    return _create_function_def(idx, lineno, {5: 1, 11: 1})
 
 
 def _bytenode_56(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 7])
+    return _create_function_def(idx, lineno, {2: 3, 7: 1})
 
 
 def _bytenode_57(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 19])
+    return _create_function_def(idx, lineno, {3: 1, 19: 1})
 
 
 def _bytenode_58(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 29])
+    return _create_function_def(idx, lineno, {2: 1, 29: 1})
 
 
 def _bytenode_59(idx: int, lineno: int) -> ast.stmt:
@@ -335,7 +397,7 @@ def _bytenode_59(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_60(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 5])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 5: 1})
 
 
 def _bytenode_61(idx: int, lineno: int) -> ast.stmt:
@@ -347,23 +409,23 @@ def _bytenode_61(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_62(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 31])
+    return _create_function_def(idx, lineno, {2: 1, 31: 1})
 
 
 def _bytenode_63(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 7])
+    return _create_function_def(idx, lineno, {3: 2, 7: 1})
 
 
 def _bytenode_64(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 2])
+    return _create_function_def(idx, lineno, {2: 6})
 
 
 def _bytenode_65(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 13])
+    return _create_function_def(idx, lineno, {5: 1, 13: 1})
 
 
 def _bytenode_66(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 11])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 11: 1})
 
 
 def _bytenode_67(idx: int, lineno: int) -> ast.stmt:
@@ -375,15 +437,15 @@ def _bytenode_67(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_68(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 17])
+    return _create_function_def(idx, lineno, {2: 2, 17: 1})
 
 
 def _bytenode_69(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 23])
+    return _create_function_def(idx, lineno, {3: 1, 23: 1})
 
 
 def _bytenode_70(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 7])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 7: 1})
 
 
 def _bytenode_71(idx: int, lineno: int) -> ast.stmt:
@@ -395,7 +457,7 @@ def _bytenode_71(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_72(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 3, 3])
+    return _create_function_def(idx, lineno, {2: 3, 3: 2})
 
 
 def _bytenode_73(idx: int, lineno: int) -> ast.stmt:
@@ -407,23 +469,23 @@ def _bytenode_73(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_74(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 37])
+    return _create_function_def(idx, lineno, {2: 1, 37: 1})
 
 
 def _bytenode_75(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5, 5])
+    return _create_function_def(idx, lineno, {3: 1, 5: 2})
 
 
 def _bytenode_76(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 19])
+    return _create_function_def(idx, lineno, {2: 2, 19: 1})
 
 
 def _bytenode_77(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 11])
+    return _create_function_def(idx, lineno, {7: 1, 11: 1})
 
 
 def _bytenode_78(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 13])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 13: 1})
 
 
 def _bytenode_79(idx: int, lineno: int) -> ast.stmt:
@@ -435,15 +497,15 @@ def _bytenode_79(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_80(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 5])
+    return _create_function_def(idx, lineno, {2: 4, 5: 1})
 
 
 def _bytenode_81(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 3, 3])
+    return _create_function_def(idx, lineno, {3: 4})
 
 
 def _bytenode_82(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 41])
+    return _create_function_def(idx, lineno, {2: 1, 41: 1})
 
 
 def _bytenode_83(idx: int, lineno: int) -> ast.stmt:
@@ -455,23 +517,23 @@ def _bytenode_83(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_84(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 7])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 7: 1})
 
 
 def _bytenode_85(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 17])
+    return _create_function_def(idx, lineno, {5: 1, 17: 1})
 
 
 def _bytenode_86(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 43])
+    return _create_function_def(idx, lineno, {2: 1, 43: 1})
 
 
 def _bytenode_87(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 29])
+    return _create_function_def(idx, lineno, {3: 1, 29: 1})
 
 
 def _bytenode_88(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 11])
+    return _create_function_def(idx, lineno, {2: 3, 11: 1})
 
 
 def _bytenode_89(idx: int, lineno: int) -> ast.stmt:
@@ -483,31 +545,31 @@ def _bytenode_89(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_90(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 5])
+    return _create_function_def(idx, lineno, {2: 1, 3: 2, 5: 1})
 
 
 def _bytenode_91(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 13])
+    return _create_function_def(idx, lineno, {7: 1, 13: 1})
 
 
 def _bytenode_92(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 23])
+    return _create_function_def(idx, lineno, {2: 2, 23: 1})
 
 
 def _bytenode_93(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 31])
+    return _create_function_def(idx, lineno, {3: 1, 31: 1})
 
 
 def _bytenode_94(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 47])
+    return _create_function_def(idx, lineno, {2: 1, 47: 1})
 
 
 def _bytenode_95(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 19])
+    return _create_function_def(idx, lineno, {5: 1, 19: 1})
 
 
 def _bytenode_96(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 3])
+    return _create_function_def(idx, lineno, {2: 5, 3: 1})
 
 
 def _bytenode_97(idx: int, lineno: int) -> ast.stmt:
@@ -519,15 +581,15 @@ def _bytenode_97(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_98(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 7, 7])
+    return _create_function_def(idx, lineno, {2: 1, 7: 2})
 
 
 def _bytenode_99(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 11])
+    return _create_function_def(idx, lineno, {3: 2, 11: 1})
 
 
 def _bytenode_100(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 5, 5])
+    return _create_function_def(idx, lineno, {2: 2, 5: 2})
 
 
 def _bytenode_101(idx: int, lineno: int) -> ast.stmt:
@@ -539,7 +601,7 @@ def _bytenode_101(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_102(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 17])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 17: 1})
 
 
 def _bytenode_103(idx: int, lineno: int) -> ast.stmt:
@@ -551,15 +613,15 @@ def _bytenode_103(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_104(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 13])
+    return _create_function_def(idx, lineno, {2: 3, 13: 1})
 
 
 def _bytenode_105(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5, 7])
+    return _create_function_def(idx, lineno, {3: 1, 5: 1, 7: 1})
 
 
 def _bytenode_106(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 53])
+    return _create_function_def(idx, lineno, {2: 1, 53: 1})
 
 
 def _bytenode_107(idx: int, lineno: int) -> ast.stmt:
@@ -571,7 +633,7 @@ def _bytenode_107(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_108(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 3, 3])
+    return _create_function_def(idx, lineno, {2: 2, 3: 3})
 
 
 def _bytenode_109(idx: int, lineno: int) -> ast.stmt:
@@ -583,15 +645,15 @@ def _bytenode_109(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_110(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 11])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 11: 1})
 
 
 def _bytenode_111(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 37])
+    return _create_function_def(idx, lineno, {3: 1, 37: 1})
 
 
 def _bytenode_112(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 7])
+    return _create_function_def(idx, lineno, {2: 4, 7: 1})
 
 
 def _bytenode_113(idx: int, lineno: int) -> ast.stmt:
@@ -603,55 +665,55 @@ def _bytenode_113(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_114(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 19])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 19: 1})
 
 
 def _bytenode_115(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 23])
+    return _create_function_def(idx, lineno, {5: 1, 23: 1})
 
 
 def _bytenode_116(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 29])
+    return _create_function_def(idx, lineno, {2: 2, 29: 1})
 
 
 def _bytenode_117(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 13])
+    return _create_function_def(idx, lineno, {3: 2, 13: 1})
 
 
 def _bytenode_118(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 59])
+    return _create_function_def(idx, lineno, {2: 1, 59: 1})
 
 
 def _bytenode_119(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 17])
+    return _create_function_def(idx, lineno, {7: 1, 17: 1})
 
 
 def _bytenode_120(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 3, 5])
+    return _create_function_def(idx, lineno, {2: 3, 3: 1, 5: 1})
 
 
 def _bytenode_121(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [11, 11])
+    return _create_function_def(idx, lineno, {11: 2})
 
 
 def _bytenode_122(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 61])
+    return _create_function_def(idx, lineno, {2: 1, 61: 1})
 
 
 def _bytenode_123(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 41])
+    return _create_function_def(idx, lineno, {3: 1, 41: 1})
 
 
 def _bytenode_124(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 31])
+    return _create_function_def(idx, lineno, {2: 2, 31: 1})
 
 
 def _bytenode_125(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 5, 5])
+    return _create_function_def(idx, lineno, {5: 3})
 
 
 def _bytenode_126(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 7])
+    return _create_function_def(idx, lineno, {2: 1, 3: 2, 7: 1})
 
 
 def _bytenode_127(idx: int, lineno: int) -> ast.stmt:
@@ -663,15 +725,15 @@ def _bytenode_127(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_128(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 2, 2])
+    return _create_function_def(idx, lineno, {2: 7})
 
 
 def _bytenode_129(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 43])
+    return _create_function_def(idx, lineno, {3: 1, 43: 1})
 
 
 def _bytenode_130(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 13])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 13: 1})
 
 
 def _bytenode_131(idx: int, lineno: int) -> ast.stmt:
@@ -683,23 +745,23 @@ def _bytenode_131(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_132(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 11])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 11: 1})
 
 
 def _bytenode_133(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 19])
+    return _create_function_def(idx, lineno, {7: 1, 19: 1})
 
 
 def _bytenode_134(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 67])
+    return _create_function_def(idx, lineno, {2: 1, 67: 1})
 
 
 def _bytenode_135(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 3, 5])
+    return _create_function_def(idx, lineno, {3: 3, 5: 1})
 
 
 def _bytenode_136(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 17])
+    return _create_function_def(idx, lineno, {2: 3, 17: 1})
 
 
 def _bytenode_137(idx: int, lineno: int) -> ast.stmt:
@@ -711,7 +773,7 @@ def _bytenode_137(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_138(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 23])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 23: 1})
 
 
 def _bytenode_139(idx: int, lineno: int) -> ast.stmt:
@@ -723,39 +785,39 @@ def _bytenode_139(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_140(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 5, 7])
+    return _create_function_def(idx, lineno, {2: 2, 5: 1, 7: 1})
 
 
 def _bytenode_141(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 47])
+    return _create_function_def(idx, lineno, {3: 1, 47: 1})
 
 
 def _bytenode_142(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 71])
+    return _create_function_def(idx, lineno, {2: 1, 71: 1})
 
 
 def _bytenode_143(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [11, 13])
+    return _create_function_def(idx, lineno, {11: 1, 13: 1})
 
 
 def _bytenode_144(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 3, 3])
+    return _create_function_def(idx, lineno, {2: 4, 3: 2})
 
 
 def _bytenode_145(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 29])
+    return _create_function_def(idx, lineno, {5: 1, 29: 1})
 
 
 def _bytenode_146(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 73])
+    return _create_function_def(idx, lineno, {2: 1, 73: 1})
 
 
 def _bytenode_147(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 7, 7])
+    return _create_function_def(idx, lineno, {3: 1, 7: 2})
 
 
 def _bytenode_148(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 37])
+    return _create_function_def(idx, lineno, {2: 2, 37: 1})
 
 
 def _bytenode_149(idx: int, lineno: int) -> ast.stmt:
@@ -767,7 +829,7 @@ def _bytenode_149(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_150(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 5, 5])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 5: 2})
 
 
 def _bytenode_151(idx: int, lineno: int) -> ast.stmt:
@@ -779,23 +841,23 @@ def _bytenode_151(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_152(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 19])
+    return _create_function_def(idx, lineno, {2: 3, 19: 1})
 
 
 def _bytenode_153(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 17])
+    return _create_function_def(idx, lineno, {3: 2, 17: 1})
 
 
 def _bytenode_154(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 7, 11])
+    return _create_function_def(idx, lineno, {2: 1, 7: 1, 11: 1})
 
 
 def _bytenode_155(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 31])
+    return _create_function_def(idx, lineno, {5: 1, 31: 1})
 
 
 def _bytenode_156(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 13])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 13: 1})
 
 
 def _bytenode_157(idx: int, lineno: int) -> ast.stmt:
@@ -807,23 +869,23 @@ def _bytenode_157(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_158(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 79])
+    return _create_function_def(idx, lineno, {2: 1, 79: 1})
 
 
 def _bytenode_159(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 53])
+    return _create_function_def(idx, lineno, {3: 1, 53: 1})
 
 
 def _bytenode_160(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 5])
+    return _create_function_def(idx, lineno, {2: 5, 5: 1})
 
 
 def _bytenode_161(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 23])
+    return _create_function_def(idx, lineno, {7: 1, 23: 1})
 
 
 def _bytenode_162(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 3, 3])
+    return _create_function_def(idx, lineno, {2: 1, 3: 4})
 
 
 def _bytenode_163(idx: int, lineno: int) -> ast.stmt:
@@ -835,15 +897,15 @@ def _bytenode_163(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_164(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 41])
+    return _create_function_def(idx, lineno, {2: 2, 41: 1})
 
 
 def _bytenode_165(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5, 11])
+    return _create_function_def(idx, lineno, {3: 1, 5: 1, 11: 1})
 
 
 def _bytenode_166(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 83])
+    return _create_function_def(idx, lineno, {2: 1, 83: 1})
 
 
 def _bytenode_167(idx: int, lineno: int) -> ast.stmt:
@@ -855,23 +917,23 @@ def _bytenode_167(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_168(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 3, 7])
+    return _create_function_def(idx, lineno, {2: 3, 3: 1, 7: 1})
 
 
 def _bytenode_169(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [13, 13])
+    return _create_function_def(idx, lineno, {13: 2})
 
 
 def _bytenode_170(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 17])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 17: 1})
 
 
 def _bytenode_171(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 19])
+    return _create_function_def(idx, lineno, {3: 2, 19: 1})
 
 
 def _bytenode_172(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 43])
+    return _create_function_def(idx, lineno, {2: 2, 43: 1})
 
 
 def _bytenode_173(idx: int, lineno: int) -> ast.stmt:
@@ -883,23 +945,23 @@ def _bytenode_173(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_174(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 29])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 29: 1})
 
 
 def _bytenode_175(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 5, 7])
+    return _create_function_def(idx, lineno, {5: 2, 7: 1})
 
 
 def _bytenode_176(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 11])
+    return _create_function_def(idx, lineno, {2: 4, 11: 1})
 
 
 def _bytenode_177(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 59])
+    return _create_function_def(idx, lineno, {3: 1, 59: 1})
 
 
 def _bytenode_178(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 89])
+    return _create_function_def(idx, lineno, {2: 1, 89: 1})
 
 
 def _bytenode_179(idx: int, lineno: int) -> ast.stmt:
@@ -911,7 +973,7 @@ def _bytenode_179(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_180(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 3, 5])
+    return _create_function_def(idx, lineno, {2: 2, 3: 2, 5: 1})
 
 
 def _bytenode_181(idx: int, lineno: int) -> ast.stmt:
@@ -923,39 +985,39 @@ def _bytenode_181(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_182(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 7, 13])
+    return _create_function_def(idx, lineno, {2: 1, 7: 1, 13: 1})
 
 
 def _bytenode_183(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 61])
+    return _create_function_def(idx, lineno, {3: 1, 61: 1})
 
 
 def _bytenode_184(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 23])
+    return _create_function_def(idx, lineno, {2: 3, 23: 1})
 
 
 def _bytenode_185(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 37])
+    return _create_function_def(idx, lineno, {5: 1, 37: 1})
 
 
 def _bytenode_186(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 31])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 31: 1})
 
 
 def _bytenode_187(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [11, 17])
+    return _create_function_def(idx, lineno, {11: 1, 17: 1})
 
 
 def _bytenode_188(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 47])
+    return _create_function_def(idx, lineno, {2: 2, 47: 1})
 
 
 def _bytenode_189(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 3, 7])
+    return _create_function_def(idx, lineno, {3: 3, 7: 1})
 
 
 def _bytenode_190(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 19])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 19: 1})
 
 
 def _bytenode_191(idx: int, lineno: int) -> ast.stmt:
@@ -967,7 +1029,7 @@ def _bytenode_191(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_192(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 2, 3])
+    return _create_function_def(idx, lineno, {2: 6, 3: 1})
 
 
 def _bytenode_193(idx: int, lineno: int) -> ast.stmt:
@@ -979,15 +1041,15 @@ def _bytenode_193(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_194(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 97])
+    return _create_function_def(idx, lineno, {2: 1, 97: 1})
 
 
 def _bytenode_195(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5, 13])
+    return _create_function_def(idx, lineno, {3: 1, 5: 1, 13: 1})
 
 
 def _bytenode_196(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 7, 7])
+    return _create_function_def(idx, lineno, {2: 2, 7: 2})
 
 
 def _bytenode_197(idx: int, lineno: int) -> ast.stmt:
@@ -999,7 +1061,7 @@ def _bytenode_197(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_198(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 11])
+    return _create_function_def(idx, lineno, {2: 1, 3: 2, 11: 1})
 
 
 def _bytenode_199(idx: int, lineno: int) -> ast.stmt:
@@ -1011,47 +1073,47 @@ def _bytenode_199(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_200(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 5, 5])
+    return _create_function_def(idx, lineno, {2: 3, 5: 2})
 
 
 def _bytenode_201(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 67])
+    return _create_function_def(idx, lineno, {3: 1, 67: 1})
 
 
 def _bytenode_202(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 101])
+    return _create_function_def(idx, lineno, {2: 1, 101: 1})
 
 
 def _bytenode_203(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 29])
+    return _create_function_def(idx, lineno, {7: 1, 29: 1})
 
 
 def _bytenode_204(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 17])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 17: 1})
 
 
 def _bytenode_205(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 41])
+    return _create_function_def(idx, lineno, {5: 1, 41: 1})
 
 
 def _bytenode_206(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 103])
+    return _create_function_def(idx, lineno, {2: 1, 103: 1})
 
 
 def _bytenode_207(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 23])
+    return _create_function_def(idx, lineno, {3: 2, 23: 1})
 
 
 def _bytenode_208(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 13])
+    return _create_function_def(idx, lineno, {2: 4, 13: 1})
 
 
 def _bytenode_209(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [11, 19])
+    return _create_function_def(idx, lineno, {11: 1, 19: 1})
 
 
 def _bytenode_210(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 5, 7])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 5: 1, 7: 1})
 
 
 def _bytenode_211(idx: int, lineno: int) -> ast.stmt:
@@ -1063,47 +1125,47 @@ def _bytenode_211(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_212(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 53])
+    return _create_function_def(idx, lineno, {2: 2, 53: 1})
 
 
 def _bytenode_213(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 71])
+    return _create_function_def(idx, lineno, {3: 1, 71: 1})
 
 
 def _bytenode_214(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 107])
+    return _create_function_def(idx, lineno, {2: 1, 107: 1})
 
 
 def _bytenode_215(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 43])
+    return _create_function_def(idx, lineno, {5: 1, 43: 1})
 
 
 def _bytenode_216(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 3, 3, 3])
+    return _create_function_def(idx, lineno, {2: 3, 3: 3})
 
 
 def _bytenode_217(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [7, 31])
+    return _create_function_def(idx, lineno, {7: 1, 31: 1})
 
 
 def _bytenode_218(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 109])
+    return _create_function_def(idx, lineno, {2: 1, 109: 1})
 
 
 def _bytenode_219(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 73])
+    return _create_function_def(idx, lineno, {3: 1, 73: 1})
 
 
 def _bytenode_220(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 5, 11])
+    return _create_function_def(idx, lineno, {2: 2, 5: 1, 11: 1})
 
 
 def _bytenode_221(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [13, 17])
+    return _create_function_def(idx, lineno, {13: 1, 17: 1})
 
 
 def _bytenode_222(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 37])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 37: 1})
 
 
 def _bytenode_223(idx: int, lineno: int) -> ast.stmt:
@@ -1115,15 +1177,15 @@ def _bytenode_223(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_224(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 2, 7])
+    return _create_function_def(idx, lineno, {2: 5, 7: 1})
 
 
 def _bytenode_225(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 5, 5])
+    return _create_function_def(idx, lineno, {3: 2, 5: 2})
 
 
 def _bytenode_226(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 113])
+    return _create_function_def(idx, lineno, {2: 1, 113: 1})
 
 
 def _bytenode_227(idx: int, lineno: int) -> ast.stmt:
@@ -1135,7 +1197,7 @@ def _bytenode_227(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_228(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 19])
+    return _create_function_def(idx, lineno, {2: 2, 3: 1, 19: 1})
 
 
 def _bytenode_229(idx: int, lineno: int) -> ast.stmt:
@@ -1147,15 +1209,15 @@ def _bytenode_229(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_230(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 23])
+    return _create_function_def(idx, lineno, {2: 1, 5: 1, 23: 1})
 
 
 def _bytenode_231(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 7, 11])
+    return _create_function_def(idx, lineno, {3: 1, 7: 1, 11: 1})
 
 
 def _bytenode_232(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 29])
+    return _create_function_def(idx, lineno, {2: 3, 29: 1})
 
 
 def _bytenode_233(idx: int, lineno: int) -> ast.stmt:
@@ -1167,23 +1229,23 @@ def _bytenode_233(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_234(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 3, 13])
+    return _create_function_def(idx, lineno, {2: 1, 3: 2, 13: 1})
 
 
 def _bytenode_235(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 47])
+    return _create_function_def(idx, lineno, {5: 1, 47: 1})
 
 
 def _bytenode_236(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 59])
+    return _create_function_def(idx, lineno, {2: 2, 59: 1})
 
 
 def _bytenode_237(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 79])
+    return _create_function_def(idx, lineno, {3: 1, 79: 1})
 
 
 def _bytenode_238(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 7, 17])
+    return _create_function_def(idx, lineno, {2: 1, 7: 1, 17: 1})
 
 
 def _bytenode_239(idx: int, lineno: int) -> ast.stmt:
@@ -1195,7 +1257,7 @@ def _bytenode_239(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_240(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 2, 3, 5])
+    return _create_function_def(idx, lineno, {2: 4, 3: 1, 5: 1})
 
 
 def _bytenode_241(idx: int, lineno: int) -> ast.stmt:
@@ -1207,39 +1269,39 @@ def _bytenode_241(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_242(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 11, 11])
+    return _create_function_def(idx, lineno, {2: 1, 11: 2})
 
 
 def _bytenode_243(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 3, 3, 3, 3])
+    return _create_function_def(idx, lineno, {3: 5})
 
 
 def _bytenode_244(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 61])
+    return _create_function_def(idx, lineno, {2: 2, 61: 1})
 
 
 def _bytenode_245(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [5, 7, 7])
+    return _create_function_def(idx, lineno, {5: 1, 7: 2})
 
 
 def _bytenode_246(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 3, 41])
+    return _create_function_def(idx, lineno, {2: 1, 3: 1, 41: 1})
 
 
 def _bytenode_247(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [13, 19])
+    return _create_function_def(idx, lineno, {13: 1, 19: 1})
 
 
 def _bytenode_248(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 2, 31])
+    return _create_function_def(idx, lineno, {2: 3, 31: 1})
 
 
 def _bytenode_249(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 83])
+    return _create_function_def(idx, lineno, {3: 1, 83: 1})
 
 
 def _bytenode_250(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 5, 5, 5])
+    return _create_function_def(idx, lineno, {2: 1, 5: 3})
 
 
 def _bytenode_251(idx: int, lineno: int) -> ast.stmt:
@@ -1251,19 +1313,19 @@ def _bytenode_251(idx: int, lineno: int) -> ast.stmt:
 
 
 def _bytenode_252(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 2, 3, 3, 7])
+    return _create_function_def(idx, lineno, {2: 2, 3: 2, 7: 1})
 
 
 def _bytenode_253(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [11, 23])
+    return _create_function_def(idx, lineno, {11: 1, 23: 1})
 
 
 def _bytenode_254(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [2, 127])
+    return _create_function_def(idx, lineno, {2: 1, 127: 1})
 
 
 def _bytenode_255(idx: int, lineno: int) -> ast.stmt:
-    return _create_function_def(idx, lineno, [3, 5, 17])
+    return _create_function_def(idx, lineno, {3: 1, 5: 1, 17: 1})
 
 
 _byte_to_ast: dict[int, Callable[[int, int], ast.stmt]] = {
