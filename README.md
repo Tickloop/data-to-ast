@@ -9,3 +9,18 @@ The structure of the python file encodes the data.
 For example, a list comprehension is the byte 0x02.
 
 Try yourself!
+
+Create the input file:
+
+```sh
+mkdir -p bin && cp path/to/any-file bin/input
+```
+
+Need [uv](https://docs.astral.sh/uv/) and Python 3.14.
+
+```sh
+make compile    # bin/input -> bin/compiled/_00000001.py, _00000002.py, ...
+make decompile  # bin/compiled/ -> bin/output
+make verify     # compile, decompile, then diff bin/input against bin/output
+```
+
